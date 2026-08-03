@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Premium Tasbih | Zikr Counter</title>
+    <style>
+        /* ===== RESET & ROOT ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.12);
+            --glass-border: rgba(255, 255, 255, 0.25);
+            --glass-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            --text-primary: #f5f0eb;
+            --text-secondary: #cbd5e1;
+            --accent: #b794f4;
+            --accent-glow: rgba(183, 148, 244, 0.5);
+            --card-bg: rgba(20, 25, 35, 0.65);
+            --bg-gradient: linear-gradient(145deg, #0b0e1a 0%, #1a1f2f 100%);
+            --shadow-soft: 0 12px 30px -8px rgba(0, 0, 0, 0.6);
+            --radius-xl: 32px;
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --transition: 0.25s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+        body {
+            min-height: 100vh;
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            color: var(--text-primary);
+        }
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #1e2638; border-radius: 12px; }
+        ::-webkit-scrollbar-thumb { background: #6b5b8a; border-radius: 12px; }
+
+        /* ===== GLASS CARD ===== */
+        .app-wrapper {
+            max-width: 500px;
+            width: 100%;
+            max-height: 98vh;
+            overflow-y: auto;
+            padding: 8px 6px 16px 6px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-xl);
+            box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+        .app-inner {
+            padding: 10px 14px 6px 14px;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 1.5rem;
+            letter-spacing: -0.5px;
+            background: rgba(255, 255, 255, 0.04);
+            padding: 4px 16px 4px 12px;
+            border-radius: 60px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .logo span { background: linear-gradient(135deg, #d4b8ff, #a782f0); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .mode-toggle {
+            display: flex;
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 60px;
+            padding: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .mode-btn {
+            background: transparent;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #a0aec0;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .mode-btn.active {
+            background: rgba(183, 148, 244, 0.25);
+            color: #fff;
+            box-shadow: 0 0 18px rgba(183, 148, 244, 0.25);
+        }
+
+        /* ===== COUNTER CARD ===== */
+        .counter-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: var(--radius-lg);
+            padding: 24px 16px 20px;
+            margin: 12px 0 14px;
+            box-shadow: var(--shadow-soft);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .counter-number {
+            font-size: 5.2rem;
+            font-weight: 800;
+            letter-spacing: 4px;
+            background: linear-gradient(135deg, #f0e9ff, #cbb6f0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1;
+            transition: transform 0.15s ease;
+            display: inline-block;
+            text-shadow: 0 0 30px rgba(183, 148, 244, 0.2);
+        }
+        .counter-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 6px;
+            letter-spacing: 1px;
+        }
+        .progress-wrap {
+            margin: 14px 0 6px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #a782f0, #d4b8ff);
+            border-radius: 12px;
+            transition: width 0.2s ease;
+            box-shadow: 0 0 16px var(--accent-glow);
+        }
+        .sub-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            padding: 0 4px;
+        }
+
+        /* ===== MAIN BUTTON ===== */
+        .tasbih-btn {
+            width: 100%;
+            padding: 28px 10px;
+            border: none;
+            border-radius: 120px;
+            font-size: 2.4rem;
+            font-weight: 700;
+            color: #fff;
+            background: linear-gradient(145deg, #3b2f5a, #251f3a);
+            box-shadow: 0 14px 28px -6px rgba(0, 0, 0, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.08);
+            cursor: pointer;
+            transition: all 0.08s linear;
+            letter-spacing: 6px;
+            position: relative;
+            overflow: hidden;
+            margin: 8px 0 12px;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+        }
+        .tasbih-btn:active { transform: scale(0.96); box-shadow: 0 6px 12px -4px rgba(0, 0, 0, 0.7); }
+        .tasbih-btn .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(0);
+            animation: rippleAnim 0.8s linear;
+            pointer-events: none;
+        }
+        @keyframes rippleAnim { to { transform: scale(4); opacity: 0; } }
+
+        /* ===== ACTION ROW ===== */
+        .action-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 8px 0 14px;
+        }
+        .action-btn {
+            flex: 1;
+            min-width: 70px;
+            padding: 12px 6px;
+            border: none;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            background: rgba(255, 255, 255, 0.04);
+            color: #d1d9e6;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(4px);
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+        .action-btn:active { transform: scale(0.94); }
+        .action-btn.primary { background: rgba(183, 148, 244, 0.2); border-color: rgba(183, 148, 244, 0.2); color: #dcc9ff; }
+        .action-btn.danger { background: rgba(244, 148, 148, 0.15); border-color: rgba(244, 148, 148, 0.15); color: #f7baba; }
+
+        /* ===== STATS GRID ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 12px 0 14px;
+        }
+        .stat-item {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: var(--radius-md);
+            padding: 12px 8px;
+            text-align: center;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.02);
+        }
+        .stat-number { font-size: 1.5rem; font-weight: 700; color: #e2d9f5; }
+        .stat-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px; color: #8896b0; }
+
+        /* ===== HISTORY ===== */
+        .history-section {
+            background: rgba(0, 0, 0, 0.15);
+            border-radius: var(--radius-md);
+            padding: 10px 0;
+            margin-top: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+        }
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            padding: 0 16px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+        .history-header h4 { font-weight: 600; font-size: 0.95rem; color: #bfcbe0; }
+        .history-list {
+            max-height: 140px;
+            overflow-y: auto;
+            padding: 6px 12px;
+        }
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 4px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+            font-size: 0.8rem;
+            color: #bcc8dd;
+        }
+        .history-item .date { color: #8f9bb3; }
+        .history-item .count { font-weight: 600; color: #d4c8f0; }
+
+        /* ===== CHART ===== */
+        .chart-container {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: var(--radius-md);
+            padding: 12px 8px 6px;
+            margin: 12px 0 6px;
+        }
+        .chart-container canvas { width: 100% !important; height: 80px !important; display: block; }
+
+        /* ===== MODAL ===== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(6px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            padding: 20px;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-box {
+            background: #1e2337;
+            max-width: 480px;
+            width: 100%;
+            max-height: 80vh;
+            border-radius: var(--radius-lg);
+            padding: 20px 16px;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.8);
+        }
+        .modal-box h3 { margin-bottom: 12px; color: #d6cbf0; }
+        .modal-close {
+            float: right;
+            background: none;
+            border: none;
+            color: #a0aec0;
+            font-size: 1.4rem;
+            cursor: pointer;
+        }
+        .modal-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+        .modal-table th, .modal-table td { padding: 8px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); text-align: left; }
+        .modal-table th { color: #8f9bb3; font-weight: 500; }
+
+        /* ===== SETTINGS ===== */
+        .settings-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 16px;
+            padding: 8px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.03);
+            margin-top: 8px;
+            justify-content: center;
+        }
+        .settings-row label { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #b0bedb; cursor: pointer; }
+        .settings-row input[type="checkbox"] { accent-color: #a782f0; width: 16px; height: 16px; }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 460px) {
+            .counter-number { font-size: 4rem; }
+            .tasbih-btn { font-size: 1.8rem; padding: 24px 10px; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 380px) {
+            .counter-number { font-size: 3.2rem; }
+            .mode-btn { font-size: 0.7rem; padding: 6px 12px; }
+        }
+
+        /* ===== UTILITY ===== */
+        .flex { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .mt-1 { margin-top: 6px; }
+        .text-glow { text-shadow: 0 0 30px rgba(183, 148, 244, 0.2); }
+        .hidden { display: none !important; }
+
+        /* complete animation */
+        .complete-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .complete-overlay.open { display: flex; }
+        .complete-box {
+            background: #1e2337;
+            padding: 40px 36px;
+            border-radius: 60px;
+            text-align: center;
+            border: 1px solid rgba(183, 148, 244, 0.3);
+            box-shadow: 0 0 80px rgba(183, 148, 244, 0.2);
+            animation: popIn 0.5s ease;
+        }
+        .complete-box h2 { font-size: 2.8rem; background: linear-gradient(135deg, #f0e9ff, #cbb6f0); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        @keyframes popIn { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    </style>
+</head>
+<body>
+<div class="app-wrapper" id="appWrapper">
+    <div class="app-inner">
+        <!-- header -->
+        <div class="header">
+            <div class="logo"><span>✦</span> <span>Tasbih</span></div>
+            <div class="mode-toggle">
+                <button class="mode-btn active" data-mode="32">32</button>
+                <button class="mode-btn" data-mode="1m">1M</button>
+            </div>
+        </div>
+
+        <!-- counter card -->
+        <div class="counter-card">
+            <div class="counter-number" id="counterDisplay">0</div>
+            <div class="counter-label" id="counterLabel">32 lik rejim · 0 / 32</div>
+            <div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
+            <div class="sub-info"><span id="cycleInfo">1/3</span><span id="targetInfo">0 / 32</span></div>
+        </div>
+
+        <!-- main tasbih button -->
+        <button class="tasbih-btn" id="tasbihBtn">📿 TASBIH</button>
+
+        <!-- action row -->
+        <div class="action-row">
+            <button class="action-btn" id="resetBtn">⟳ Reset</button>
+            <button class="action-btn primary" id="saveBtn">💾 Saqlash</button>
+            <button class="action-btn" id="historyBtn">📋 History</button>
+            <button class="action-btn" id="settingsBtn">⚙️</button>
+        </div>
+
+        <!-- stats -->
+        <div class="stats-grid">
+            <div class="stat-item"><div class="stat-number" id="todayCount">0</div><div class="stat-label">Bugun</div></div>
+            <div class="stat-item"><div class="stat-number" id="weekCount">0</div><div class="stat-label">Shu hafta</div></div>
+            <div class="stat-item"><div class="stat-number" id="monthCount">0</div><div class="stat-label">Shu oy</div></div>
+            <div class="stat-item"><div class="stat-number" id="totalCount">0</div><div class="stat-label">Jami</div></div>
+        </div>
+
+        <!-- chart -->
+        <div class="chart-container"><canvas id="chartCanvas"></canvas></div>
+
+        <!-- history list (short) -->
+        <div class="history-section">
+            <div class="history-header"><h4>📖 Oxirgi</h4><span id="historyBadge" style="font-size:0.7rem;color:#8896b0;">0</span></div>
+            <div class="history-list" id="historyListShort"></div>
+        </div>
+
+        <!-- settings row -->
+        <div class="settings-row">
+            <label><input type="checkbox" id="soundToggle" checked> 🔊 Ovoz</label>
+            <label><input type="checkbox" id="vibrateToggle" checked> 📳 Vibratsiya</label>
+            <label><input type="checkbox" id="animToggle" checked> ✨ Anim</label>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: History -->
+<div class="modal-overlay" id="historyModal">
+    <div class="modal-box">
+        <button class="modal-close" id="closeHistoryModal">✕</button>
+        <h3>📋 To‘liq History</h3>
+        <div style="overflow-x:auto;"><table class="modal-table" id="historyTable"><thead><tr><th>#</th><th>Sana</th><th>Rejim</th><th>Soni</th><th>Holat</th></tr></thead><tbody id="historyTableBody"></tbody></table></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+            <button class="action-btn primary" id="exportTxt">TXT</button>
+            <button class="action-btn primary" id="exportCsv">CSV</button>
+            <button class="action-btn primary" id="exportJson">JSON</button>
+            <button class="action-btn" id="importJsonBtn">📥 Import JSON</button>
+            <input type="file" id="importFileInput" accept=".json" style="display:none">
+            <button class="action-btn danger" id="clearHistoryBtn">🗑 Tozalash</button>
+        </div>
+    </div>
+</div>
+
+<!-- Complete overlay -->
+<div class="complete-overlay" id="completeOverlay"><div class="complete-box"><h2>🎉 Tasbih tugatildi!</h2><p style="color:#b0bedb;">3×32 muvaffaqiyatli</p><button class="action-btn primary" id="completeOkBtn">OK</button></div></div>
+
+<script>
+    (function() {
+        "use strict";
+        // ===================================================================
+        // STATE
+        // ===================================================================
+        let state = {
+            mode: '32',          // '32' | '1m'
+            count: 0,            // joriy son
+            cycle: 0,           // 0,1,2 (32lik rejim uchun)
+            grandTotal: 0,      // barcha bosishlar yig'indisi (1m da 1, 32 da 32)
+            history: [],        // {date, mode, count, status}
+            settings: { sound: true, vibrate: true, anim: true },
+            dailyStats: {},     // 'YYYY-MM-DD' => number
+            lastSaved: null,
+            completed32: false, // 3 marta 32 tugaganmi?
+            target: 32,         // hozirgi rejim maqsadi
+        };
+
+        // DOM refs
+        const counterDisplay = document.getElementById('counterDisplay');
+        const counterLabel = document.getElementById('counterLabel');
+        const progressFill = document.getElementById('progressFill');
+        const cycleInfo = document.getElementById('cycleInfo');
+        const targetInfo = document.getElementById('targetInfo');
+        const tasbihBtn = document.getElementById('tasbihBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const historyBtn = document.getElementById('historyBtn');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const todayCount = document.getElementById('todayCount');
+        const weekCount = document.getElementById('weekCount');
+        const monthCount = document.getElementById('monthCount');
+        const totalCount = document.getElementById('totalCount');
+        const historyListShort = document.getElementById('historyListShort');
+        const historyBadge = document.getElementById('historyBadge');
+        const historyModal = document.getElementById('historyModal');
+        const closeHistoryModal = document.getElementById('closeHistoryModal');
+        const historyTableBody = document.getElementById('historyTableBody');
+        const completeOverlay = document.getElementById('completeOverlay');
+        const completeOkBtn = document.getElementById('completeOkBtn');
+        const soundToggle = document.getElementById('soundToggle');
+        const vibrateToggle = document.getElementById('vibrateToggle');
+        const animToggle = document.getElementById('animToggle');
+        const chartCanvas = document.getElementById('chartCanvas');
+        const ctx = chartCanvas.getContext('2d');
+        const modeBtns = document.querySelectorAll('.mode-btn');
+        const importFileInput = document.getElementById('importFileInput');
+
+        // ===================================================================
+        // UTILITY
+        // ===================================================================
+        function todayStr() { return new Date().toISOString().slice(0,10); }
+        function formatDate(d) { return d.slice(0,10).split('-').reverse().join('.'); }
+
+        function playSound() {
+            if (!state.settings.sound) return;
+            try {
+                const actx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = actx.createOscillator();
+                const gain = actx.createGain();
+                osc.connect(gain); gain.connect(actx.destination);
+                osc.frequency.value = 800; osc.type = 'sine';
+                gain.gain.value = 0.06;
+                osc.start(actx.currentTime);
+                osc.stop(actx.currentTime + 0.04);
+            } catch(e) {}
+        }
+
+        function vibrate() {
+            if (!state.settings.vibrate) return;
+            if (navigator.vibrate) navigator.vibrate(18);
+        }
+
+        function updateUI() {
+            const target = state.mode === '32' ? 32 : 1000000;
+            state.target = target;
+            const val = state.count;
+            const pct = Math.min(100, (val / target) * 100);
+            counterDisplay.textContent = val.toLocaleString();
+            progressFill.style.width = pct + '%';
+            if (state.mode === '32') {
+                const cycle = state.cycle;
+                counterLabel.textContent = `32 lik rejim · ${val} / 32`;
+                cycleInfo.textContent = `${cycle+1}/3`;
+                targetInfo.textContent = `${val} / 32`;
+                if (state.completed32) {
+                    counterLabel.textContent = '✅ Tasbih tugatildi!';
+                    cycleInfo.textContent = '🎉';
+                }
+            } else {
+                counterLabel.textContent = `1 Millionlik · ${val.toLocaleString()} / 1,000,000`;
+                cycleInfo.textContent = `1M`;
+                targetInfo.textContent = `${val.toLocaleString()} / 1,000,000`;
+            }
+            // stats
+            updateStats();
+            updateShortHistory();
+            drawChart();
+        }
+
+        function updateStats() {
+            const today = todayStr();
+            const all = state.history;
+            let todaySum = 0, weekSum = 0, monthSum = 0, total = 0;
+            const now = new Date();
+            const weekStart = new Date(now); weekStart.setDate(now.getDate() - 7);
+            const monthStart = new Date(now); monthStart.setMonth(now.getMonth() - 1);
+            for (let h of all) {
+                const d = h.date.slice(0,10);
+                const val = h.count || 0;
+                total += val;
+                if (d === today) todaySum += val;
+                if (d >= weekStart.toISOString().slice(0,10)) weekSum += val;
+                if (d >= monthStart.toISOString().slice(0,10)) monthSum += val;
+            }
+            todayCount.textContent = todaySum;
+            weekCount.textContent = weekSum;
+            monthCount.textContent = monthSum;
+            totalCount.textContent = total;
+            state.grandTotal = total;
+            historyBadge.textContent = all.length;
+        }
+
+        function updateShortHistory() {
+            const list = state.history.slice(-8).reverse();
+            historyListShort.innerHTML = '';
+            if (!list.length) { historyListShort.innerHTML = '<div class="history-item" style="opacity:0.5;">— hech narsa —</div>'; return; }
+            for (let h of list) {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.innerHTML = `<span class="date">${formatDate(h.date)}</span><span>${h.mode==='32'?'32lik':'1M'} <span class="count">${h.count}</span> ${h.status||''}</span>`;
+                historyListShort.appendChild(div);
+            }
+        }
+
+        // ===================================================================
+        // CORE LOGIC
+        // ===================================================================
+        function addCount(amount, type) {
+            if (state.mode === '32' && state.completed32) {
+                // agar tugatilgan bo'lsa, reset kerak
+                return;
+            }
+            const target = state.mode === '32' ? 32 : 1000000;
+            let newCount = state.count + amount;
+            let added = amount;
+            if (newCount >= target) {
+                if (state.mode === '32') {
+                    // 32 to'ldi
+                    state.count = 0;
+                    state.cycle = (state.cycle + 1) % 3;
+                    added = target - (state.count - amount); // qolgan qismi
+                    // history yozamiz
+                    const status = `(${state.cycle+1}/3)`;
+                    state.history.push({ date: new Date().toISOString(), mode: '32', count: target, status: status });
+                    playSound(); vibrate();
+                    if (state.cycle === 0) {
+                        // 3 marta tugadi
+                        state.completed32 = true;
+                        document.getElementById('completeOverlay').classList.add('open');
+                        playSound(); vibrate();
+                    }
+                } else {
+                    // 1M rejim
+                    state.count = target; // to'liq
+                    state.history.push({ date: new Date().toISOString(), mode: '1m', count: target, status: 'Tugatilgan' });
+                    playSound(); vibrate();
+                    // 1M da tugatish -> 0 ga qaytmaydi, lekin history saqlanadi va count target da qoladi
+                    // lekin foydalanuvchi reset bosishi kerak
+                }
+            } else {
+                state.count = newCount;
+                added = amount;
+            }
+            // grandTotal state da saqlanadi, lekin biz history dan hisoblaymiz
+            updateUI();
+            saveState();
+        }
+
+        function resetCounter() {
+            if (state.mode === '32') {
+                state.count = 0;
+                state.cycle = 0;
+                state.completed32 = false;
+            } else {
+                state.count = 0;
+            }
+            updateUI();
+            saveState();
+        }
+
+        function saveCurrent() {
+            // saqlash tugmasi: joriy holatni history ga yozish
+            if (state.mode === '32') {
+                if (state.count === 0 && state.cycle === 0 && !state.completed32) {
+                    alert('Hech narsa sanalmagan');
+                    return;
+                }
+                const val = state.count > 0 ? state.count : 32;
+                state.history.push({ date: new Date().toISOString(), mode: '32', count: val, status: 'Saqlangan' });
+            } else {
+                if (state.count === 0) { alert('Hech narsa sanalmagan'); return; }
+                state.history.push({ date: new Date().toISOString(), mode: '1m', count: state.count, status: 'Saqlangan' });
+            }
+            // reset count
+            if (state.mode === '32') { state.count = 0; state.cycle = 0; state.completed32 = false; }
+            else { state.count = 0; }
+            updateUI();
+            saveState();
+            playSound();
+        }
+
+        // ===================================================================
+        // HISTORY MODAL
+        // ===================================================================
+        function renderHistoryModal() {
+            const tbody = historyTableBody;
+            tbody.innerHTML = '';
+            const list = state.history.slice().reverse();
+            if (!list.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;opacity:0.6;">— bo‘sh —</td></tr>'; return; }
+            list.forEach((h,i) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${i+1}</td><td>${formatDate(h.date)}</td><td>${h.mode==='32'?'32lik':'1M'}</td><td>${h.count}</td><td>${h.status||''}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ===================================================================
+        // CHART (7 kunlik)
+        // ===================================================================
+        function drawChart() {
+            const canvas = chartCanvas;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const w = canvas.parentElement.clientWidth - 16;
+            const h = 80;
+            canvas.width = w * (window.devicePixelRatio || 1);
+            canvas.height = h * (window.devicePixelRatio || 1);
+            canvas.style.width = w + 'px';
+            canvas.style.height = h + 'px';
+            const ctx2 = canvas.getContext('2d');
+            ctx2.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+            ctx2.clearRect(0, 0, w, h);
+
+            // 7 kunlik ma'lumot
+            const days = [];
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date(); d.setDate(d.getDate() - i);
+                const key = d.toISOString().slice(0,10);
+                let sum = 0;
+                for (let h of state.history) {
+                    if (h.date.slice(0,10) === key) sum += h.count;
+                }
+                days.push({ label: (i===0?'Bugun':d.toLocaleDateString('uz',{weekday:'short'})), value: sum });
+            }
+            const max = Math.max(1, ...days.map(d=>d.value));
+            const pad = 12;
+            const chartW = w - pad*2;
+            const chartH = h - pad*2 - 10;
+            const step = chartW / 6;
+            ctx2.strokeStyle = '#a782f0';
+            ctx2.lineWidth = 2;
+            ctx2.shadowColor = 'rgba(183,148,244,0.3)';
+            ctx2.shadowBlur = 6;
+            ctx2.beginPath();
+            for (let i=0; i<days.length; i++) {
+                const x = pad + i * step;
+                const y = pad + chartH - (days[i].value / max) * chartH;
+                if (i===0) ctx2.moveTo(x, y);
+                else ctx2.lineTo(x, y);
+            }
+            ctx2.stroke();
+            ctx2.shadowBlur = 0;
+            // dots
+            for (let i=0; i<days.length; i++) {
+                const x = pad + i * step;
+                const y = pad + chartH - (days[i].value / max) * chartH;
+                ctx2.beginPath();
+                ctx2.arc(x, y, 4, 0, 2*Math.PI);
+                ctx2.fillStyle = '#cbb6f0';
+                ctx2.fill();
+                ctx2.fillStyle = '#8896b0';
+                ctx2.font = '8px sans-serif';
+                ctx2.fillText(days[i].label, x-10, pad+chartH+12);
+            }
+        }
+
+        // ===================================================================
+        // LOCAL STORAGE
+        // ===================================================================
+        function saveState() {
+            const data = {
+                mode: state.mode,
+                count: state.count,
+                cycle: state.cycle,
+                history: state.history,
+                settings: state.settings,
+                completed32: state.completed32,
+                grandTotal: state.grandTotal,
+            };
+            localStorage.setItem('tasbihData', JSON.stringify(data));
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem('tasbihData');
+                if (!raw) return false;
+                const data = JSON.parse(raw);
+                state.mode = data.mode || '32';
+                state.count = data.count || 0;
+                state.cycle = data.cycle || 0;
+                state.history = data.history || [];
+                state.settings = data.settings || { sound: true, vibrate: true, anim: true };
+                state.completed32 = data.completed32 || false;
+                state.grandTotal = data.grandTotal || 0;
+                return true;
+            } catch { return false; }
+        }
+
+        // ===================================================================
+        // EXPORT / IMPORT
+        // ===================================================================
+        function exportData(format) {
+            let content = '';
+            const list = state.history;
+            if (format === 'txt') {
+                content = 'Tasbih History\n' + list.map((h,i)=>`${i+1}. ${h.date} | ${h.mode} | ${h.count} | ${h.status||''}`).join('\n');
+            } else if (format === 'csv') {
+                content = '№,Sana,Rejim,Soni,Holat\n' + list.map((h,i)=>`${i+1},${h.date},${h.mode},${h.count},${h.status||''}`).join('\n');
+            } else if (format === 'json') {
+                content = JSON.stringify(list, null, 2);
+            }
+            const blob = new Blob([content], {type: 'text/plain'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `tasbih_history.${format==='json'?'json':format==='csv'?'csv':'txt'}`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+
+        function importJSON(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data)) {
+                        state.history = state.history.concat(data);
+                        saveState();
+                        updateUI();
+                        alert('Import muvaffaqiyatli!');
+                    } else {
+                        alert('Noto‘g‘ri format');
+                    }
+                } catch { alert('Xato fayl'); }
+            };
+            reader.readAsText(file);
+        }
+
+        // ===================================================================
+        // EVENT BINDING
+        // ===================================================================
+        // Tasbih tugmasi
+        tasbihBtn.addEventListener('click', function() {
+            if (state.mode === '32' && state.completed32) {
+                alert('Tasbih tugatilgan. Reset bosing!');
+                return;
+            }
+            const target = state.mode === '32' ? 32 : 1000000;
+            if (state.mode === '1m' && state.count >= target) {
+                alert('1,000,000 ga yetdingiz! Reset bosing.');
+                return;
+            }
+            const amount = state.mode === '32' ? 1 : 1;
+            addCount(amount, state.mode);
+            // ripple
+            if (state.settings.anim) {
+                const btn = tasbihBtn;
+                const rect = btn.getBoundingClientRect();
+                const ripple = document.createElement('span');
+                ripple.className = 'ripple';
+                const size = Math.max(rect.width, rect.height);
+                ripple.style.width = ripple.style.height = size + 'px';
+                const x = (event.clientX || 0) - rect.left - size/2;
+                const y = (event.clientY || 0) - rect.top - size/2;
+                ripple.style.left = x + 'px';
+                ripple.style.top = y + 'px';
+                btn.appendChild(ripple);
+                setTimeout(() => ripple.remove(), 800);
+            }
+        });
+
+        // Mode toggle
+        modeBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                modeBtns.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                const mode = this.dataset.mode;
+                state.mode = mode === '32' ? '32' : '1m';
+                if (state.mode === '32') {
+                    state.count = 0; state.cycle = 0; state.completed32 = false;
+                } else {
+                    state.count = 0;
+                }
+                updateUI();
+                saveState();
+            });
+        });
+
+        resetBtn.addEventListener('click', resetCounter);
+        saveBtn.addEventListener('click', saveCurrent);
+
+        historyBtn.addEventListener('click', function() {
+            renderHistoryModal();
+            historyModal.classList.add('open');
+        });
+        closeHistoryModal.addEventListener('click', function() { historyModal.classList.remove('open'); });
+        historyModal.addEventListener('click', function(e) { if (e.target === this) this.classList.remove('open'); });
+
+        settingsBtn.addEventListener('click', function() {
+            // toggle settings visibility
+            document.querySelector('.settings-row').style.display = 
+                document.querySelector('.settings-row').style.display === 'none' ? 'flex' : 'none';
+        });
+
+        // Settings toggles
+        soundToggle.addEventListener('change', function() { state.settings.sound = this.checked; saveState(); });
+        vibrateToggle.addEventListener('change', function() { state.settings.vibrate = this.checked; saveState(); });
+        animToggle.addEventListener('change', function() { state.settings.anim = this.checked; saveState(); });
+
+        // Complete overlay OK
+        completeOkBtn.addEventListener('click', function() {
+            document.getElementById('completeOverlay').classList.remove('open');
+        });
+
+        // Export
+        document.getElementById('exportTxt').addEventListener('click', ()=>exportData('txt'));
+        document.getElementById('exportCsv').addEventListener('click', ()=>exportData('csv'));
+        document.getElementById('exportJson').addEventListener('click', ()=>exportData('json'));
+
+        document.getElementById('importJsonBtn').addEventListener('click', function() {
+            importFileInput.click();
+        });
+        importFileInput.addEventListener('change', function(e) {
+            if (this.files.length) importJSON(this.files[0]);
+            this.value = '';
+        });
+
+        document.getElementById('clearHistoryBtn').addEventListener('click', function() {
+            if (confirm('Barcha history o‘chiriladi?')) {
+                state.history = [];
+                saveState();
+                updateUI();
+                renderHistoryModal();
+                alert('Tozalandi');
+            }
+        });
+
+        // ===================================================================
+        // INIT
+        // ===================================================================
+        if (!loadState()) {
+            state.history = [];
+            state.settings = { sound: true, vibrate: true, anim: true };
+        }
+        // mode btn sync
+        document.querySelectorAll('.mode-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.mode === state.mode);
+        });
+        soundToggle.checked = state.settings.sound;
+        vibrateToggle.checked = state.settings.vibrate;
+        animToggle.checked = state.settings.anim;
+
+        updateUI();
+        // auto-save every 10s
+        setInterval(saveState, 10000);
+        window.addEventListener('resize', drawChart);
+    })();
+</script>
+</body>
+</html>
